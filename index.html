@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="Tensoria — train a tiny GPT-style transformer language model from scratch in your browser, with a hand-written tensor engine, live loss curves, attention maps and embedding projections."
+    />
+    <meta name="theme-color" content="#070914" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <title>Tensoria · In-Browser LLM Training Lab</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <img src="./favicon.svg" alt="" class="logo" width="34" height="34" />
+        <div>
+          <div class="brand-name">TENSORIA</div>
+          <div class="brand-sub" data-i18n="tagline">In-Browser LLM Training Lab</div>
+        </div>
+      </div>
+      <div class="transport">
+        <button id="run" class="btn primary" data-i18n="train">▶ Train</button>
+        <button id="step10" class="btn" data-i18n="step10">+10 steps</button>
+        <button id="rebuild" class="btn" data-i18n="rebuild" title="Reinitialise with random weights">
+          Start from scratch
+        </button>
+      </div>
+      <div class="status-pill" id="status" data-i18n="idle">idle</div>
+      <div class="top-actions">
+        <a class="btn ghost" href="https://github.com/ziyiyang2000/tensoria" target="_blank" rel="noopener">GitHub</a>
+        <button id="lang" class="btn ghost">中文</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="col left">
+        <section class="card">
+          <h2 data-i18n="dataset">Training corpus</h2>
+          <div id="corpora" class="chips"></div>
+          <textarea id="corpus-text" spellcheck="false" rows="8"></textarea>
+          <div class="hint" id="corpus-stats"></div>
+        </section>
+
+        <section class="card">
+          <h2 data-i18n="architecture">Model architecture</h2>
+          <div id="presets" class="chips"></div>
+          <div class="grid2">
+            <label class="field"
+              ><span data-i18n="lr">Learning rate</span
+              ><input id="lr" type="number" step="0.0005" min="0.0001" max="0.05" value="0.003"
+            /></label>
+            <label class="field"
+              ><span data-i18n="batch">Batch size</span
+              ><input id="batch" type="number" step="1" min="1" max="64" value="12"
+            /></label>
+            <label class="field"
+              ><span data-i18n="seed">Seed</span><input id="seed" type="number" step="1" value="1337"
+            /></label>
+          </div>
+          <dl class="kv" id="arch-info"></dl>
+        </section>
+
+        <section class="card">
+          <h2 data-i18n="checkpoints">Checkpoints</h2>
+          <div class="row">
+            <button id="export" class="btn small" data-i18n="export">Export weights</button>
+            <label class="btn small file"
+              ><span data-i18n="import">Import weights</span
+              ><input id="import" type="file" accept="application/json" hidden
+            /></label>
+          </div>
+          <div class="hint" id="ckpt-msg"></div>
+        </section>
+      </aside>
+
+      <section class="col center">
+        <section class="card">
+          <div class="card-head">
+            <h2 data-i18n="lossCurve">Training telemetry</h2>
+            <div class="legend">
+              <span class="dot train"></span><span data-i18n="trainLoss">train loss</span> <span class="dot val"></span
+              ><span data-i18n="valLoss">validation loss</span>
+            </div>
+          </div>
+          <canvas id="loss-chart" height="220"></canvas>
+          <div class="stats" id="stats"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2 data-i18n="attention">Attention microscope</h2>
+            <div class="row tight">
+              <label class="field inline"
+                ><span data-i18n="layer">Layer</span
+                ><select id="layer"></select
+              ></label>
+              <label class="field inline"
+                ><span data-i18n="head">Head</span
+                ><select id="head"></select
+              ></label>
+            </div>
+          </div>
+          <input id="context" type="text" spellcheck="false" />
+          <div class="attn-wrap">
+            <canvas id="attn" width="520" height="520"></canvas>
+            <div class="probs">
+              <h3 data-i18n="nextToken">Next-token probabilities</h3>
+              <div id="prob-bars"></div>
+            </div>
+          </div>
+          <div class="hint" data-i18n="attnHint">
+            Rows are query positions, columns are key positions. Each row shows how much that token attends to earlier
+            tokens (including itself). Hover a cell for details.
+          </div>
+          <div class="hint" id="attn-tip"></div>
+        </section>
+      </section>
+
+      <aside class="col right">
+        <section class="card">
+          <h2 data-i18n="generate">Text generation</h2>
+          <label class="field"
+            ><span data-i18n="prompt">Prompt</span><input id="prompt" type="text" spellcheck="false"
+          /></label>
+          <label class="field slider"
+            ><span data-i18n="temperature">Temperature</span
+            ><input id="temp" type="range" min="0.1" max="2" step="0.05" value="0.7" /><output id="temp-val"
+              >0.70</output
+            ></label
+          >
+          <label class="field slider"
+            ><span>Top-k</span><input id="topk" type="range" min="0" max="40" step="1" value="0" /><output id="topk-val"
+              >off</output
+            ></label
+          >
+          <label class="field slider"
+            ><span>Top-p</span><input id="topp" type="range" min="0.1" max="1" step="0.05" value="1" /><output
+              id="topp-val"
+              >1.00</output
+            ></label
+          >
+          <label class="field slider"
+            ><span data-i18n="length">Length</span
+            ><input id="gen-len" type="range" min="20" max="800" step="10" value="300" /><output id="gen-len-val"
+              >300</output
+            ></label
+          >
+          <button id="generate" class="btn primary wide" data-i18n="generateBtn">Generate</button>
+          <pre id="output" class="output"></pre>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2 data-i18n="tensors">Tensor inspector</h2>
+            <select id="tensor-select"></select>
+          </div>
+          <canvas id="tensor-view" width="360" height="240"></canvas>
+          <div class="hint" id="tensor-info"></div>
+        </section>
+
+        <section class="card">
+          <h2 data-i18n="embeddings">Token embeddings · PCA</h2>
+          <canvas id="embed-view" width="360" height="280"></canvas>
+          <div class="hint" data-i18n="embedHint">
+            Each character's learned embedding vector projected onto its first two principal components.
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="foot">
+      <span data-i18n="footer"
+        >Tensoria trains a character-level, GPT-style decoder-only transformer entirely in your browser using a tensor
+        engine and automatic differentiation written from scratch in TypeScript. Nothing is uploaded.</span
+      >
+    </footer>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
