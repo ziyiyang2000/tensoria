@@ -31,7 +31,7 @@ every attention head, inspect the raw weight tensors, and generate text — no s
 - **Real training loop** — mini-batches of next-character prediction, AdamW with decoupled weight decay, global-norm gradient clipping, linear warm-up and cosine learning-rate decay. Training runs in a Web Worker so the interface stays responsive.
 - **Attention microscope** — pick a layer and head and see the causal attention matrix for your own context, plus the next-character probability distribution and its entropy.
 - **Tensor inspector & embedding map** — view any parameter tensor as a diverging-colour heatmap, and see the learned character embeddings projected onto their first two principal components (PCA by power iteration).
-- **Sampling controls** — temperature, top-k and nucleus (top-p) sampling.
+- **Sampling controls** — temperature, top-k and nucleus (top-p) sampling. Characters that are not in the model's vocabulary are skipped when encoding a prompt or an attention context, and the interface reports how many were skipped.
 - **Corpora** — invented names, tiny stories and Python snippets (all generated procedurally in this repository), or paste your own text.
 - **Pretrained demo weights** — each built-in corpus opens with weights trained by this same engine, so you can generate text immediately; press **Train** to keep training, or **Start from scratch** to watch learning from random initialisation.
 - **Checkpoints** — export and import weights as validated JSON.

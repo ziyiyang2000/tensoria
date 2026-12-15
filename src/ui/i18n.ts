@@ -52,6 +52,9 @@ export const zh: Record<string, string> = {
   pretrainedLoaded: "已加载预训练演示权重，点击“开始训练”可继续训练。",
   rebuild: "从头开始",
   customShort: "文本太短，至少需要 200 个字符。",
+  skippedChars: "已跳过 {n} 个不在当前模型词表中的字符。",
+  skippedFallback: "提示词里没有当前模型词表中的字符，生成从备用起始符开始。",
+  skippedInspectFallback: "这段上下文里没有当前模型词表中的字符，注意力视图改用词表中的第一个字符。",
 };
 
 export function applyLang(lang: Lang): void {

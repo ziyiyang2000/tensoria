@@ -69,7 +69,17 @@ export type WorkerToMain =
   | { type: "metrics"; metrics: Metrics }
   | { type: "state"; running: boolean }
   | { type: "inspect"; data: Inspection }
-  | { type: "generated"; prompt: string; text: string; ids: number[]; ms: number }
+  | {
+      type: "generated";
+      prompt: string;
+      text: string;
+      ids: number[];
+      ms: number;
+      /** Prompt characters that are not in the model vocabulary and were skipped. */
+      skipped: number;
+      /** True when the prompt had no in-vocabulary characters, so generation started from a fallback token. */
+      fallback: boolean;
+    }
   | { type: "tensor"; name: string; shape: number[]; data: number[]; names: string[] }
   | { type: "embeddings"; points: { label: string; x: number; y: number }[] }
   | { type: "exported"; checkpoint: Checkpoint }

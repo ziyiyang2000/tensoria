@@ -157,7 +157,8 @@ function generateText(req: Extract<MainToWorker, { type: "generate" }>) {
   if (!model || !tokenizer) return;
   const t0 = performance.now();
   const rng = new Rng(req.seed);
-  const { ids } = tokenizer.encode(req.prompt);
+  const { ids, skipped } = tokenizer.encode(req.prompt);
+  const fallback = ids.length === 0;
   const ctx = ids.length ? ids.slice() : [tokenizer.encode("\n").ids[0] ?? 0];
   const out: number[] = [];
   const n = Math.min(Math.max(1, req.count), 2000);
@@ -169,7 +170,15 @@ function generateText(req: Extract<MainToWorker, { type: "generate" }>) {
     ctx.push(id);
     out.push(id);
   }
-  post({ type: "generated", prompt: req.prompt, text: tokenizer.decode(out), ids: out, ms: performance.now() - t0 });
+  post({
+    type: "generated",
+    prompt: req.prompt,
+    text: tokenizer.decode(out),
+    ids: out,
+    ms: performance.now() - t0,
+    skipped,
+    fallback,
+  });
 }
 
 function sendTensor(name: string) {

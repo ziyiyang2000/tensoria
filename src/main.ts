@@ -37,6 +37,7 @@ const state = {
   layer: 0,
   head: 0,
   genSeed: 1,
+  generatedNote: null as null | { skipped: number; fallback: boolean },
   autoPretrained: true,
   expectImport: false,
   pretrainedLoaded: null as string | null,
@@ -209,6 +210,40 @@ function requestInspect() {
   send({ type: "inspect", context: $<HTMLInputElement>("context").value, layer: state.layer, head: state.head });
 }
 
+function skippedNote(skipped: number, fallback: boolean, inspect: boolean): string {
+  const parts: string[] = [];
+  if (skipped > 0) {
+    parts.push(
+      t(state.lang, "skippedChars", "Skipped {n} character(s) that are not in this model's vocabulary.").replace(
+        "{n}",
+        String(skipped),
+      ),
+    );
+  }
+  if (fallback && skipped > 0) {
+    parts.push(
+      inspect
+        ? t(
+            state.lang,
+            "skippedInspectFallback",
+            "None of this context is in the model's vocabulary, so the attention view uses the first vocabulary token.",
+          )
+        : t(
+            state.lang,
+            "skippedFallback",
+            "The prompt has no characters in this model's vocabulary, so generation starts from a fallback token.",
+          ),
+    );
+  }
+  return parts.join(" ");
+}
+
+function showNote(id: string, text: string) {
+  const el = $(id);
+  el.textContent = text;
+  el.hidden = text.length === 0;
+}
+
 function renderInspection() {
   const ins = state.inspection;
   const canvas = $<HTMLCanvasElement>("attn");
@@ -230,6 +265,9 @@ function renderInspection() {
           `<div class="bar-row"><span>${label(id)}</span><div class="track"><div class="fill" style="width:${(ins.probs[id]! * 100).toFixed(1)}%"></div></div><span class="p">${(ins.probs[id]! * 100).toFixed(1)}%</span></div>`,
       )
       .join("") + `<div class="hint">${t(state.lang, "entropy", "Entropy")}: ${h.toFixed(2)} bits</div>`;
+  const encoded = Array.from($<HTMLInputElement>("context").value);
+  const fallback = ins.skipped > 0 && ins.ids.length === 1 && encoded.length > 0 && ins.skipped === encoded.length;
+  showNote("context-note", skippedNote(ins.skipped, fallback, true));
 }
 
 function renderTensor() {
@@ -338,6 +376,8 @@ worker.onmessage = (ev: MessageEvent<WorkerToMain>) => {
       p.textContent = msg.prompt;
       out.appendChild(p);
       out.appendChild(document.createTextNode(msg.text));
+      state.generatedNote = { skipped: msg.skipped, fallback: msg.fallback };
+      showNote("gen-note", skippedNote(msg.skipped, msg.fallback, false));
       break;
     }
     case "tensor": {
@@ -470,6 +510,9 @@ function setLang(lang: Lang) {
   renderArch();
   setRunning(state.running);
   renderInspection();
+  if (state.generatedNote) {
+    showNote("gen-note", skippedNote(state.generatedNote.skipped, state.generatedNote.fallback, false));
+  }
   $<HTMLInputElement>("topk").dispatchEvent(new Event("input"));
 }
 $("lang").onclick = () => setLang(state.lang === "en" ? "zh" : "en");
