@@ -322,7 +322,13 @@ worker.onmessage = (ev: MessageEvent<WorkerToMain>) => {
       state.ready = true;
       const wasImport = state.expectImport;
       state.expectImport = false;
-      if (!wasImport) void loadPretrained().then(() => requestInspect());
+      if (wasImport) {
+        // A loaded checkpoint is a different point in training; drop the old curve.
+        state.history = [];
+        state.last = null;
+      } else {
+        void loadPretrained().then(() => requestInspect());
+      }
       state.vocab = msg.vocab;
       state.params = msg.params;
       state.config = msg.config;
